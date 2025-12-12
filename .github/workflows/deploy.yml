@@ -1,0 +1,32 @@
+name: Deploy to VPS
+
+# Kịch bản này sẽ chạy khi có ai đó push code vào nhánh 'main'
+on:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest # Chạy trên máy chủ của GitHub (Không tốn RAM của bạn)
+    
+    steps:
+      - name: Deploy to VPS via SSH
+        # Sử dụng một Action có sẵn để SSH vào server
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: 22
+          # Đây là chuỗi lệnh Robot sẽ gõ thay cho bạn:
+          script: |
+            cd ~/family
+            # 1. Lấy code mới nhất về
+            git pull origin main
+            
+            # 2. Build lại và khởi động lại container (không cần tắt SQL)
+            # --no-deps: Không restart các service liên quan (db) nếu không cần thiết
+            docker compose up -d --build --no-deps app
+            
+            # 3. Xóa các image rác cũ cho sạch ổ cứng
+            docker image prune -f
