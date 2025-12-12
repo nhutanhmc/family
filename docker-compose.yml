@@ -1,0 +1,28 @@
+version: '3.8'
+
+services:
+  # 1. HỘP SQL SERVER
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: moments-db
+    environment:
+      - ACCEPT_EULA=Y
+      - MSSQL_SA_PASSWORD=X@vi@252002 # <--- Đặt mật khẩu DB của bạn ở đây
+    ports:
+      - "1433:1433"
+
+  # 2. HỘP JAVA APP (Của bạn)
+  app:
+    build: . # Tự build từ Dockerfile hiện tại
+    container_name: moments-app
+    ports:
+      - "8080:8080"
+    depends_on:
+      - sqlserver # Chờ thằng SQL lên trước rồi thằng này mới lên
+    environment:
+      # --- QUAN TRỌNG NHẤT ---
+      # Ghi đè cấu hình: Không dùng localhost nữa, mà dùng tên service "sqlserver"
+      - SPRING_DATASOURCE_URL=jdbc:sqlserver://sqlserver:1433;databaseName=FamilyMoments;encrypt=true;trustServerCertificate=true
+      - SPRING_DATASOURCE_USERNAME=sa
+      - SPRING_DATASOURCE_PASSWORD=X@vi@252002 # <--- Phải trùng với cái trên
+      - SPRING_JPA_HIBERNATE_DDL_AUTO=update # Để nó tự tạo bảng trong DB mới
